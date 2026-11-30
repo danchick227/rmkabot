@@ -62,3 +62,21 @@ cp .env.example .env
 ```bash
 pytest
 ```
+
+## Деплой на обычный VDS (docker-compose.vds.yml)
+
+Используйте `docker-compose.vds.yml` для стандартного деплоя без `network_mode: host`.
+Контейнеры общаются через изолированную bridge-сеть `bot-net`; PostgreSQL недоступен снаружи хоста.
+
+```bash
+# Собрать и запустить
+docker compose -f docker-compose.vds.yml up -d --build
+
+# Логи бота
+docker compose -f docker-compose.vds.yml logs -f bot
+
+# Остановка с удалением контейнеров (данные сохраняются в volume)
+docker compose -f docker-compose.vds.yml down
+```
+
+> **POSTGRES_HOST** в `.env` можно оставить любым — в `docker-compose.vds.yml` он переопределяется переменной среды `POSTGRES_HOST=db` (имя сервиса).
