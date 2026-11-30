@@ -1,0 +1,32 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  bot:
+    build:
+      context: .
+      network: host
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: 127.0.0.1
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
