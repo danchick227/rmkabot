@@ -38,11 +38,17 @@ def test_is_bot_addressed_by_mention_text_mention_and_reply():
         entities=[SimpleNamespace(type="mention", offset=7, length=9)],
         reply_to_message=None,
     )
-    assert is_bot_addressed(msg_other_mention, bot_id=100, bot_username="mybot") is False
+    assert (
+        is_bot_addressed(msg_other_mention, bot_id=100, bot_username="mybot") is False
+    )
 
     msg_text_mention: Any = SimpleNamespace(
         text="Привет Бот",
-        entities=[SimpleNamespace(type="text_mention", offset=7, length=3, user=SimpleNamespace(id=100))],
+        entities=[
+            SimpleNamespace(
+                type="text_mention", offset=7, length=3, user=SimpleNamespace(id=100)
+            )
+        ],
         reply_to_message=None,
     )
     assert is_bot_addressed(msg_text_mention, bot_id=100, bot_username="mybot") is True
@@ -50,7 +56,9 @@ def test_is_bot_addressed_by_mention_text_mention_and_reply():
     msg_reply_by_id: Any = SimpleNamespace(
         text="А подробнее?",
         entities=None,
-        reply_to_message=SimpleNamespace(from_user=SimpleNamespace(id=100, username="wrong_name")),
+        reply_to_message=SimpleNamespace(
+            from_user=SimpleNamespace(id=100, username="wrong_name")
+        ),
     )
     assert is_bot_addressed(msg_reply_by_id, bot_id=100, bot_username="mybot") is True
 

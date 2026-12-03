@@ -24,10 +24,12 @@ async def test_llm_timeout_raises_error_and_does_not_log_key(caplog):
     mock_client.__aenter__.return_value = mock_client
     mock_client.post.side_effect = httpx.ReadTimeout("timed out")
 
-    with caplog.at_level(logging.ERROR):
-        with patch("bot.llm.httpx.AsyncClient", return_value=mock_client):
-            with pytest.raises(LLMError):
-                await llm.ask([{"role": "user", "content": "hi"}], settings=settings)
+    with (
+        caplog.at_level(logging.ERROR),
+        patch("bot.llm.httpx.AsyncClient", return_value=mock_client),
+        pytest.raises(LLMError),
+    ):
+        await llm.ask([{"role": "user", "content": "hi"}], settings=settings)
 
     assert secret_key not in caplog.text
     assert "Authorization" not in caplog.text
@@ -51,10 +53,12 @@ async def test_llm_http_500_raises_error_and_does_not_log_key(caplog):
     mock_client.__aenter__.return_value = mock_client
     mock_client.post.return_value = response
 
-    with caplog.at_level(logging.ERROR):
-        with patch("bot.llm.httpx.AsyncClient", return_value=mock_client):
-            with pytest.raises(LLMError):
-                await llm.ask([{"role": "user", "content": "hi"}], settings=settings)
+    with (
+        caplog.at_level(logging.ERROR),
+        patch("bot.llm.httpx.AsyncClient", return_value=mock_client),
+        pytest.raises(LLMError),
+    ):
+        await llm.ask([{"role": "user", "content": "hi"}], settings=settings)
 
     assert secret_key not in caplog.text
     assert "500" in caplog.text

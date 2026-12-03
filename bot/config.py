@@ -26,6 +26,16 @@ class Settings(BaseSettings):
 
     CONTEXT_MESSAGE_LIMIT: int = 20
 
+    # XWiki RAG
+    WIKI_ENABLED: bool = True
+    WIKI_BASE_URL: str = "https://endurowiki.ru/rest/wikis/xwiki"
+    WIKI_SYNC_INTERVAL_SECONDS: int = 900
+    WIKI_TOP_K: int = 5
+    WIKI_EMBEDDING_MODEL: str = "BAAI/bge-m3"
+    WIKI_EMBEDDING_DIM: int = 1024
+    WIKI_USERNAME: str = ""
+    WIKI_PASSWORD: str = ""
+
     @field_validator("BOT_USERNAME")
     @classmethod
     def strip_at_from_username(cls, value: str) -> str:

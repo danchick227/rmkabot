@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -24,7 +24,7 @@ class FakeDB:
 
 @pytest.mark.asyncio
 async def test_context_limit_chronology_and_chat_isolation():
-    base_time = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+    base_time = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     rows = [
         {
             "chat_id": 1,
@@ -70,7 +70,7 @@ async def test_context_limit_chronology_and_chat_isolation():
 
 @pytest.mark.asyncio
 async def test_context_adds_out_of_window_reply_without_duplicates():
-    base_time = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+    base_time = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     rows = [
         {
             "chat_id": 10,
@@ -100,7 +100,11 @@ async def test_context_adds_out_of_window_reply_without_duplicates():
     db = FakeDB(rows)
 
     # Reply to message_id=1 (outside limit=2) -> should be prepended from DB
-    reply_old = SimpleNamespace(message_id=1, text="old question", from_user=SimpleNamespace(username="alice", full_name="Alice"))
+    reply_old = SimpleNamespace(
+        message_id=1,
+        text="old question",
+        from_user=SimpleNamespace(username="alice", full_name="Alice"),
+    )
     ctx = await build_context(db=db, chat_id=10, limit=2, reply_to_message=reply_old)
     assert ctx == [
         {"role": "user", "content": "alice: old question"},
@@ -109,8 +113,14 @@ async def test_context_adds_out_of_window_reply_without_duplicates():
     ]
 
     # Reply to message_id=2 (already in limit=2) -> must NOT duplicate
-    reply_recent = SimpleNamespace(message_id=2, text="recent 1", from_user=SimpleNamespace(username="bob", full_name="Bob"))
-    ctx_no_dup = await build_context(db=db, chat_id=10, limit=2, reply_to_message=reply_recent)
+    reply_recent = SimpleNamespace(
+        message_id=2,
+        text="recent 1",
+        from_user=SimpleNamespace(username="bob", full_name="Bob"),
+    )
+    ctx_no_dup = await build_context(
+        db=db, chat_id=10, limit=2, reply_to_message=reply_recent
+    )
     assert ctx_no_dup == [
         {"role": "user", "content": "bob: recent 1"},
         {"role": "user", "content": "carol: recent 2"},
