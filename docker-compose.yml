@@ -1,10 +1,9 @@
 services:
   embeddings:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-latest
+    network_mode: host
     command: --model-id BAAI/bge-m3
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:8080:80"
     volumes:
       - hf_cache:/data
 
@@ -33,7 +32,7 @@ services:
       - .env
     environment:
       POSTGRES_HOST: 127.0.0.1
-      EMBEDDINGS_URL: http://127.0.0.1:8080
+      EMBEDDINGS_URL: http://127.0.0.1:80
     depends_on:
       db:
         condition: service_healthy

@@ -31,7 +31,9 @@ class Settings(BaseSettings):
     WIKI_BASE_URL: str = "https://endurowiki.ru/rest/wikis/xwiki"
     WIKI_SYNC_INTERVAL_SECONDS: int = 900
     WIKI_TOP_K: int = 5
-    WIKI_EMBEDDING_MODEL: str = "BAAI/bge-m3"
+    WIKI_CANDIDATE_K: int = 20
+    WIKI_EMBEDDING_BATCH_SIZE: int = 8
+    EMBEDDINGS_URL: str = "http://127.0.0.1:8080"
     WIKI_EMBEDDING_DIM: int = 1024
     WIKI_USERNAME: str = ""
     WIKI_PASSWORD: str = ""
