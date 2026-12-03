@@ -1,4 +1,15 @@
 services:
+  embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-latest
+    command: --model-id BAAI/bge-m3
+    restart: unless-stopped
+    expose:
+      - "80"
+    volumes:
+      - hf_cache:/data
+    networks:
+      - bot-net
+
   db:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
@@ -24,11 +35,14 @@ services:
       - .env
     environment:
       POSTGRES_HOST: db
+      EMBEDDINGS_URL: http://embeddings:80
     networks:
       - bot-net
     depends_on:
       db:
         condition: service_healthy
+      embeddings:
+        condition: service_started
 
 networks:
   bot-net:
@@ -36,3 +50,4 @@ networks:
 
 volumes:
   pgdata:
+  hf_cache:

@@ -1,4 +1,13 @@
 services:
+  embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-latest
+    command: --model-id BAAI/bge-m3
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - hf_cache:/data
+
   db:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
@@ -24,9 +33,13 @@ services:
       - .env
     environment:
       POSTGRES_HOST: 127.0.0.1
+      EMBEDDINGS_URL: http://127.0.0.1:8080
     depends_on:
       db:
         condition: service_healthy
+      embeddings:
+        condition: service_started
 
 volumes:
   pgdata:
+  hf_cache:

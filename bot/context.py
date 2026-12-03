@@ -36,8 +36,12 @@ async def build_context(
                 reply_text = getattr(reply_to_message, "text", None)
                 if reply_text and reply_text.strip():
                     from_user = getattr(reply_to_message, "from_user", None)
-                    username = getattr(from_user, "username", None) if from_user else None
-                    full_name = getattr(from_user, "full_name", None) if from_user else None
+                    username = (
+                        getattr(from_user, "username", None) if from_user else None
+                    )
+                    full_name = (
+                        getattr(from_user, "full_name", None) if from_user else None
+                    )
                     extra_reply_row = {
                         "chat_id": chat_id,
                         "message_id": reply_msg_id,
@@ -46,7 +50,9 @@ async def build_context(
                         "text": reply_text,
                     }
 
-    ordered_rows = ([extra_reply_row] if extra_reply_row is not None else []) + recent_rows
+    ordered_rows = (
+        [extra_reply_row] if extra_reply_row is not None else []
+    ) + recent_rows
     return [
         _format_llm_message(
             _format_author(row.get("username"), row.get("full_name")),

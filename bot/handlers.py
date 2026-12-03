@@ -1,6 +1,7 @@
 import asyncio
 import logging
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from aiogram import Bot, F, Router
 from aiogram.enums import ChatMemberStatus, ChatType
@@ -15,9 +16,9 @@ from aiogram.types import (
 
 from bot import llm
 from bot.config import Settings
-from bot.context import build_context
 from bot.db import Database
 from bot.llm import LLMError
+from bot.wiki import WikiRAG
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,9 @@ class GroupCommandFilter(BaseFilter):
 
 def _utf16_slice(text: str, offset: int, length: int) -> str:
     encoded = text.encode("utf-16-le")
-    return encoded[offset * 2 : (offset + length) * 2].decode("utf-16-le", errors="ignore")
+    return encoded[offset * 2 : (offset + length) * 2].decode(
+        "utf-16-le", errors="ignore"
+    )
 
 
 def is_bot_addressed(message: Message, bot_id: int, bot_username: str) -> bool:
@@ -111,7 +114,9 @@ def strip_bot_mentions(
         end_byte = (offset + length) * 2
 
         if etype == "mention":
-            slice_text = encoded[start_byte:end_byte].decode("utf-16-le", errors="ignore")
+            slice_text = encoded[start_byte:end_byte].decode(
+                "utf-16-le", errors="ignore"
+            )
             if slice_text.lower() == target_mention:
                 ranges_to_remove.append((start_byte, end_byte))
         elif etype == "text_mention":
@@ -134,7 +139,9 @@ async def send_safe_reply(message: Message, text: str) -> None:
     try:
         await message.reply(truncated, parse_mode=None)
     except TelegramRetryAfter as exc:
-        logger.warning("Telegram rate limit hit, retrying after %s seconds.", exc.retry_after)
+        logger.warning(
+            "Telegram rate limit hit, retrying after %s seconds.", exc.retry_after
+        )
         await asyncio.sleep(exc.retry_after)
         try:
             await message.reply(truncated, parse_mode=None)
@@ -149,7 +156,9 @@ async def _is_chat_admin(bot: Bot, chat_id: int, user_id: int) -> bool:
     return member.status in (ChatMemberStatus.CREATOR, ChatMemberStatus.ADMINISTRATOR)
 
 
-def create_router(db: Database, settings: Settings) -> Router:
+def create_router(
+    db: Database, settings: Settings, wiki: WikiRAG | None = None
+) -> Router:
     """Create and configure the aiogram router with all group handlers."""
     router = Router()
 
@@ -238,7 +247,9 @@ def create_router(db: Database, settings: Settings) -> Router:
             return
 
         if not is_admin:
-            await callback_query.answer("Команда только для администраторов", show_alert=True)
+            await callback_query.answer(
+                "Команда только для администраторов", show_alert=True
+            )
             return
 
         if action == "confirm":
@@ -293,8 +304,7 @@ def create_router(db: Database, settings: Settings) -> Router:
         if not is_bot_addressed(message, bot.id, settings.BOT_USERNAME):
             return
 
-        # Clean mention text (available for logging/future use; context uses saved chat history)
-        _ = strip_bot_mentions(
+        query = strip_bot_mentions(
             message.text,
             message.entities,
             bot.id,
@@ -302,18 +312,37 @@ def create_router(db: Database, settings: Settings) -> Router:
         )
 
         try:
-            context_messages = await build_context(
-                db=db,
-                chat_id=message.chat.id,
-                limit=settings.CONTEXT_MESSAGE_LIMIT,
-                reply_to_message=message.reply_to_message,
-            )
+            # Chat-history RAG/context temporarily disabled; retain chat storage and /forget.
+            # context_messages = await build_context(db, message.chat.id, settings.CONTEXT_MESSAGE_LIMIT,
+            #                                        message.reply_to_message)
+            context_messages = []
+            if wiki is not None and query:
+                try:
+                    matches = await wiki.search(query)
+                except Exception:
+                    logger.exception("Wiki search failed")
+                    matches = []
+                if matches:
+                    sources = "\n\n".join(
+                        f"[{i}] {match['title']} ({match['url']})\n{match['content']}"
+                        for i, match in enumerate(matches, 1)
+                    )
+                    context_messages.append(
+                        {
+                            "role": "system",
+                            "content": "Выдержки из EnduroWiki:\n" + sources,
+                        }
+                    )
+            context_messages.append({"role": "user", "content": query or message.text})
             answer = await llm.ask(context_messages, settings=settings)
         except LLMError:
             await send_safe_reply(message, LLM_FALLBACK_REPLY)
             return
         except Exception:
-            logger.exception("Unexpected error while handling bot mention in chat %s", message.chat.id)
+            logger.exception(
+                "Unexpected error while handling bot mention in chat %s",
+                message.chat.id,
+            )
             await send_safe_reply(message, LLM_FALLBACK_REPLY)
             return
 

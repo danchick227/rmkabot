@@ -18,3 +18,23 @@ CREATE INDEX IF NOT EXISTS idx_messages_chat_created_at
 
 CREATE INDEX IF NOT EXISTS idx_messages_chat_user
     ON messages (chat_id, user_id);
+
+CREATE TABLE IF NOT EXISTS wiki_chunks (
+    id BIGSERIAL PRIMARY KEY,
+    page_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL,
+    modified TIMESTAMPTZ NOT NULL,
+    chunk_idx INT NOT NULL,
+    content TEXT NOT NULL,
+    embedding VECTOR(1024) NOT NULL,
+    UNIQUE (page_id, chunk_idx)
+);
+
+CREATE TABLE IF NOT EXISTS wiki_pages (
+    page_id TEXT PRIMARY KEY,
+    modified TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_wiki_chunks_embedding
+    ON wiki_chunks USING hnsw (embedding vector_cosine_ops);

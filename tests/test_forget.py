@@ -21,7 +21,12 @@ def _get_handler(router, name: str):
 @pytest.mark.asyncio
 async def test_forget_denied_for_non_admin():
     db: Any = SimpleNamespace(delete_chat_messages=AsyncMock())
-    settings = Settings(BOT_TOKEN="t", BOT_USERNAME="mybot", LLM_API_KEY="k", LLM_API_BASE_URL="http://x")
+    settings = Settings(
+        BOT_TOKEN="t",
+        BOT_USERNAME="mybot",
+        LLM_API_KEY="k",
+        LLM_API_BASE_URL="http://x",
+    )
     router = create_router(db=db, settings=settings)
     cmd_forget = _get_handler(router, "cmd_forget")
 
@@ -32,19 +37,28 @@ async def test_forget_denied_for_non_admin():
         reply=AsyncMock(),
     )
     bot = SimpleNamespace(
-        get_chat_member=AsyncMock(return_value=SimpleNamespace(status=ChatMemberStatus.MEMBER))
+        get_chat_member=AsyncMock(
+            return_value=SimpleNamespace(status=ChatMemberStatus.MEMBER)
+        )
     )
 
     await cmd_forget(message, bot)
 
-    message.reply.assert_awaited_once_with("Команда только для администраторов", parse_mode=None)
+    message.reply.assert_awaited_once_with(
+        "Команда только для администраторов", parse_mode=None
+    )
     db.delete_chat_messages.assert_not_called()
 
 
 @pytest.mark.asyncio
 async def test_forget_callback_ignored_for_other_user():
     db: Any = SimpleNamespace(delete_chat_messages=AsyncMock())
-    settings = Settings(BOT_TOKEN="t", BOT_USERNAME="mybot", LLM_API_KEY="k", LLM_API_BASE_URL="http://x")
+    settings = Settings(
+        BOT_TOKEN="t",
+        BOT_USERNAME="mybot",
+        LLM_API_KEY="k",
+        LLM_API_BASE_URL="http://x",
+    )
     router = create_router(db=db, settings=settings)
     cb_forget = _get_handler(router, "cb_forget")
 
@@ -60,7 +74,9 @@ async def test_forget_callback_ignored_for_other_user():
 
     await cb_forget(callback_query, bot)
 
-    callback_query.answer.assert_awaited_once_with("Это не ваше подтверждение", show_alert=True)
+    callback_query.answer.assert_awaited_once_with(
+        "Это не ваше подтверждение", show_alert=True
+    )
     db.delete_chat_messages.assert_not_called()
     msg.edit_text.assert_not_called()
 
@@ -68,7 +84,12 @@ async def test_forget_callback_ignored_for_other_user():
 @pytest.mark.asyncio
 async def test_forget_callback_confirm_by_admin_deletes_only_target_chat():
     db: Any = SimpleNamespace(delete_chat_messages=AsyncMock(return_value=15))
-    settings = Settings(BOT_TOKEN="t", BOT_USERNAME="mybot", LLM_API_KEY="k", LLM_API_BASE_URL="http://x")
+    settings = Settings(
+        BOT_TOKEN="t",
+        BOT_USERNAME="mybot",
+        LLM_API_KEY="k",
+        LLM_API_BASE_URL="http://x",
+    )
     router = create_router(db=db, settings=settings)
     cb_forget = _get_handler(router, "cb_forget")
 
@@ -81,7 +102,9 @@ async def test_forget_callback_confirm_by_admin_deletes_only_target_chat():
         answer=AsyncMock(),
     )
     bot = SimpleNamespace(
-        get_chat_member=AsyncMock(return_value=SimpleNamespace(status=ChatMemberStatus.ADMINISTRATOR))
+        get_chat_member=AsyncMock(
+            return_value=SimpleNamespace(status=ChatMemberStatus.ADMINISTRATOR)
+        )
     )
 
     await cb_forget(callback_query, bot)

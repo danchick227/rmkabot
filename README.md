@@ -1,6 +1,6 @@
 # Telegram Group Bot (MVP)
 
-Асинхронный Telegram-бот для больших групповых чатов на базе `aiogram 3`, `PostgreSQL` (`asyncpg` + `pgvector` инфраструктура для будущего RAG) и внешнего OpenAI-совместимого LLM API.
+Асинхронный Telegram-бот для больших групповых чатов на базе `aiogram 3`, `PostgreSQL` (SQLAlchemy async + pgvector) и внешнего OpenAI-совместимого LLM API.
 
 ## Возможности
 
@@ -10,6 +10,8 @@
   - `/start` — описание возможностей бота;
   - `/stats` — количество сохранённых сообщений и уникальных участников чата;
   - `/forget` — очистка сохранённой истории текущего чата (только для администраторов, с подтверждением по inline-кнопкам).
+- RAG-хранилище EnduroWiki: страницы забираются через XWiki REST, индексируются в PostgreSQL/pgvector и автоматически обновляются.
+- В индекс входят только `Main`, `meropriyatiya`, `proizvoditeli` и `uzly`; пространство `tekhnika` и служебные пространства исключены.
 
 ## Настройка Telegram-бота через @BotFather
 
@@ -35,8 +37,12 @@ cp .env.example .env
 - `LLM_API_KEY` — API-ключ LLM-провайдера.
 - `LLM_MODEL` — идентификатор модели (например, `gpt-4o-mini`).
 - `CONTEXT_MESSAGE_LIMIT` — количество последних сообщений в контексте (по умолчанию `20`).
+- `WIKI_SYNC_INTERVAL_SECONDS` — период обновления индекса (по умолчанию 900 секунд).
+- `WIKI_TOP_K` — число фрагментов вики для запроса (по умолчанию 5).
 
 > Файл `.env` добавлен в `.gitignore` и не должен попадать в Git.
+
+При первом запуске модель `BAAI/bge-m3` скачивается и строится индекс. История чата временно не передаётся в контекст LLM: RAG использует только вопрос пользователя и выдержки из вики.
 
 ## Запуск через Docker Compose
 
@@ -62,6 +68,14 @@ cp .env.example .env
 ```bash
 pytest
 ```
+
+Интеграционный тест ORM требует отдельной пустой PostgreSQL-базы с pgvector:
+
+```bash
+RMKABOT_TEST_DSN='postgresql://user:password@localhost:5432/test_db' pytest tests/test_db.py
+```
+
+Без `RMKABOT_TEST_DSN` этот тест пропускается. При запуске ORM создаёт недостающие таблицы и индексы в указанной базе.
 
 ## Деплой на обычный VDS (docker-compose.vds.yml)
 
